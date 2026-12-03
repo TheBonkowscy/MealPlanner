@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using MealPlanner.Domain.Shopping.Conversion;
+using MealPlanner.Domain.Shopping.Conversion.Conversions;
+using MealPlanner.Domain.Shopping.Conversion.Policies;
 
 namespace MealPlanner.Domain.Tests.Shopping.Conversion;
 
