@@ -10,11 +10,12 @@ public static class TestShoppingNeeds
     private static readonly ConcurrentDictionary<string, int> IngredientIds = new();
     private static int _lastIngredientId;
 
+    public static int IdOf(string name) =>
+        IngredientIds.GetOrAdd(name, _ => Interlocked.Increment(ref _lastIngredientId));
+
     public static ShoppingNeed Create(string name, DateOnly consumptionDate, int? shelfLifeDays,
         decimal quantity = 1, MeasureUnit unit = MeasureUnit.Piece)
     {
-        var ingredientId = IngredientIds.GetOrAdd(name, _ => Interlocked.Increment(ref _lastIngredientId));
-
-        return new ShoppingNeed(ingredientId, name, quantity, unit, shelfLifeDays, consumptionDate);
+        return new ShoppingNeed(IdOf(name), name, quantity, unit, shelfLifeDays, consumptionDate);
     }
 }
