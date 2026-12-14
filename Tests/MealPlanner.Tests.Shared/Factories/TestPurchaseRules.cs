@@ -5,15 +5,12 @@ namespace MealPlanner.Tests.Shared.Factories;
 
 public static class TestPurchaseRules
 {
-    private const string RatioKind = "Ratio";
-    private const string AnyAmountKind = "AnyAmount";
-
     public static PurchaseConversion Ratio(string ingredient, MeasureUnit source, decimal sourceAmount,
         MeasureUnit target, decimal targetAmount) =>
-        Conversion(ingredient, source, target, RatioKind, sourceAmount, targetAmount);
+        Conversion(ingredient, source, target, PurchaseKinds.Ratio, sourceAmount, targetAmount);
 
     public static PurchaseConversion AnyAmount(string ingredient, MeasureUnit source, MeasureUnit target) =>
-        Conversion(ingredient, source, target, AnyAmountKind);
+        Conversion(ingredient, source, target, PurchaseKinds.AnyAmount);
 
     public static PurchaseConversion Conversion(string ingredient, MeasureUnit source, MeasureUnit target,
         string kind, decimal? sourceAmount = null, decimal? targetAmount = null) =>
