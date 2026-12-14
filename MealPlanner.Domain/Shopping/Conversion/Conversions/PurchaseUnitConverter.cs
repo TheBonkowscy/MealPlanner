@@ -112,7 +112,7 @@ public class PurchaseUnitConverter(IEnumerable<IConversionKind> conversions, IEn
             ConvertedFrom(entries, unit, total));
     }
 
-    private PlannedItem? MapWithFamily(int ingredientId,
+    private static PlannedItem? MapWithFamily(int ingredientId,
         string ingredientName,
         List<Entry> entries,
         PurchasePolicy? policy,
@@ -165,10 +165,11 @@ public class PurchaseUnitConverter(IEnumerable<IConversionKind> conversions, IEn
     private static List<ConvertedPart> ConvertedFrom(List<Entry> entries, MeasureUnit unit, decimal quantity)
     {
         var firstEntry = entries.First();
+        var firstPart = firstEntry.Part;
         return entries.Count == 1 
                && !firstEntry.Converted
-               && firstEntry.Part.Unit == unit
-               && firstEntry.Part.Quantity == quantity
+               && firstPart.Unit == unit
+               && firstPart.Quantity == quantity
             ? [] 
             :
             [
