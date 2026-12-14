@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using MealPlanner.Domain.Ingredients;
 using MealPlanner.Domain.Shopping.Conversion;
+using MealPlanner.Domain.Shopping.Conversion.Conversions;
 using MealPlanner.Tests.Shared.Factories;
 
 namespace MealPlanner.Domain.Tests.Shopping.Conversion;

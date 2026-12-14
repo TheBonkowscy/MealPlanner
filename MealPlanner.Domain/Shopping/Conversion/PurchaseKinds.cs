@@ -11,7 +11,7 @@ public static class PurchaseKinds
     public const string ToStep = "ToStep";
     public const string Ignore = "Ignore";
 
-    public static List<IConversionKind> Conversions { get; } = [new AnyAmountConversion()];
+    public static List<IConversionKind> Conversions { get; } = [new AnyAmountConversion(), new RatioConversion()];
 
     public static List<IPurchasePolicyKind> Policies { get; } =
         [new IgnorePolicy(), new ToStepPolicy(), new WholeUnitsPolicy()];
