@@ -486,6 +486,25 @@ public class ShoppingTripPlannerTests
     [Theory]
     [InlineData(PlanningStrategyKind.ReuseExistingTrip)]
     [InlineData(PlanningStrategyKind.LatestInWindow)]
+    public void PlanTrips_Items_HaveNoConvertedParts(PlanningStrategyKind strategy)
+    {
+        // Arrange
+        List<ShoppingNeed> needs =
+        [
+            Need("Pasta", null, TestDates.Oct(24), 200, MeasureUnit.Gram),
+            Need("Pasta", null, TestDates.Oct(25), 300, MeasureUnit.Gram)
+        ];
+
+        // Act
+        var plan = Plan(strategy, BigShopFriday, needs);
+
+        // Assert
+        plan.Trips.Should().ContainSingle().Which.Items.Should().ContainSingle().Which.ConvertedFrom.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(PlanningStrategyKind.ReuseExistingTrip)]
+    [InlineData(PlanningStrategyKind.LatestInWindow)]
     public void PlanTrips_WithoutNeeds_ReturnsNoTrips(PlanningStrategyKind strategy)
     {
         // Act
