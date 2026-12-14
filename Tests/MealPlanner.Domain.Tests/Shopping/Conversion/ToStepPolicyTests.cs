@@ -36,7 +36,7 @@ public class ToStepPolicyTests
 
     [Theory]
     [MemberData(nameof(ApplyTestData))]
-    public void Apply_RoundsUpToAMultipleOfTheStep(decimal step, decimal total, decimal expected)
+    public void Apply_RoundsToTheNearestMultipleOfTheStep(decimal step, decimal total, decimal expected)
     {
         // Arrange
         var sut = new ToStepPolicy();
@@ -47,6 +47,21 @@ public class ToStepPolicyTests
 
         // Assert
         result.Should().Be(expected);
+    }
+
+    [Theory]
+    [MemberData(nameof(BelowHalfStepTestData))]
+    public void Apply_APositiveTotalBelowHalfAStep_StillGivesOneStep(decimal step, decimal total)
+    {
+        // Arrange
+        var sut = new ToStepPolicy();
+        var row = TestPurchaseRules.Policy("Ham", MeasureUnit.Gram, PurchaseKinds.ToStep, step);
+
+        // Act
+        var result = sut.Apply(row, total);
+
+        // Assert
+        result.Should().Be(step);
     }
 
     [Theory]
@@ -95,19 +110,37 @@ public class ToStepPolicyTests
 
     public static IEnumerable<object[]> ApplyTestData()
     {
-        yield return [100m, 205m, 300m];
+        yield return [100m, 205m, 200m];
         yield return [100m, 100m, 100m];
-        yield return [0.25m, 0.3m, 0.5m];
-        yield return [100m, 0.000001m, 100m];
-        yield return [100m, 100.000001m, 200m];
+        yield return [100m, 149m, 100m];
+        yield return [100m, 150m, 200m];
+        yield return [100m, 249m, 200m];
+        yield return [100m, 250m, 300m];
+        yield return [100m, 100.000001m, 100m];
         yield return [100m, 0m, 0m];
-        yield return [15m, 31m, 45m];
+        yield return [0.25m, 0.3m, 0.25m];
+        yield return [0.25m, 0.4m, 0.5m];
+        yield return [15m, 31m, 30m];
+        yield return [15m, 38m, 45m];
         yield return [250m, 1000m, 1000m];
-        yield return [250m, 1001m, 1250m];
-        yield return [500m, 1m, 500m];
+        yield return [250m, 1001m, 1000m];
+        yield return [250m, 1124m, 1000m];
+        yield return [250m, 1125m, 1250m];
         yield return [0.1m, 0.3m, 0.3m];
+        yield return [1m, 2.4m, 2m];
         yield return [1m, 2.5m, 3m];
-        yield return [0.5m, 1.2m, 1.5m];
+        yield return [0.5m, 1.2m, 1m];
+        yield return [0.5m, 1.3m, 1.5m];
+    }
+
+    public static IEnumerable<object[]> BelowHalfStepTestData()
+    {
+        yield return [100m, 0.000001m];
+        yield return [100m, 1m];
+        yield return [100m, 49m];
+        yield return [100m, 49.999999m];
+        yield return [500m, 1m];
+        yield return [0.25m, 0.1m];
     }
 
     public static IEnumerable<object[]> ValidStepTestData()
