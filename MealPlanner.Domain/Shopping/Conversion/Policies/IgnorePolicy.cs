@@ -4,13 +4,10 @@ public class IgnorePolicy : IPurchasePolicyKind
 {
     public string Name => PurchaseKinds.Ignore;
 
-    public decimal? Apply(PurchasePolicy purchasePolicy, decimal total)
-    {
-        return total;
-    }
+    public decimal? Apply(PurchasePolicy? purchasePolicy, decimal total) => null;
 
     public string? Validate(PurchasePolicy row)
     {
-        return string.Empty;
+        return row.Step is not null ? "Step must be null" : null;
     }
 }
