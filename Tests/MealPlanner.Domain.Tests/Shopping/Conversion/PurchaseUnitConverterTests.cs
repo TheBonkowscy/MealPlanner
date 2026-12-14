@@ -12,7 +12,7 @@ namespace MealPlanner.Domain.Tests.Shopping.Conversion;
 public class PurchaseUnitConverterTests
 {
     [Fact]
-    public void Convert_RatioRoundsUpToWholeTargetUnits()
+    public void Convert_RatioRoundsToTheNearestWholeTargetUnit()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules([TestPurchaseRules.Ratio("Bread", MeasureUnit.Slice1, 10, MeasureUnit.Piece, 1)]);
@@ -21,7 +21,21 @@ public class PurchaseUnitConverterTests
         var lines = Lines(rules, TestPlannedItems.Item("Bread", MeasureUnit.Slice1, 13));
 
         // Assert
-        lines.Should().Equal("Bread=2 Piece(13 Slice1)");
+        lines.Should().Equal("Bread=1 Piece(13 Slice1)");
+    }
+
+    [Theory]
+    [MemberData(nameof(RoundingToWholeUnitsTestData))]
+    public void Ratio_RoundsHalfAwayFromZeroToAWholeUnit(decimal slices, decimal expected)
+    {
+        // Arrange
+        var rules = TestPurchaseRules.Rules([TestPurchaseRules.Ratio("Bread", MeasureUnit.Slice1, 10, MeasureUnit.Piece, 1)]);
+
+        // Act
+        var items = ConvertedItems(rules, TestPlannedItems.Item("Bread", MeasureUnit.Slice1, slices));
+
+        // Assert
+        items.Should().ContainSingle().Which.Quantity.Should().Be(expected);
     }
 
     [Fact]
@@ -51,7 +65,7 @@ public class PurchaseUnitConverterTests
     }
 
     [Fact]
-    public void Ratio_FractionalQuantity_RoundsUp()
+    public void Ratio_FractionalQuantity_BuysAtLeastOnePiece()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules([TestPurchaseRules.Ratio("Bread", MeasureUnit.Slice1, 10, MeasureUnit.Piece, 1)]);
@@ -75,7 +89,7 @@ public class PurchaseUnitConverterTests
             TestPlannedItems.Item("Bread", MeasureUnit.Slice1, 13));
 
         // Assert
-        lines.Should().Equal("Bread=3 Piece(1 Piece, 13 Slice1)");
+        lines.Should().Equal("Bread=2 Piece(1 Piece, 13 Slice1)");
     }
 
     [Fact]
@@ -85,10 +99,10 @@ public class PurchaseUnitConverterTests
         var rules = TestPurchaseRules.Rules([TestPurchaseRules.Ratio("Eggs", MeasureUnit.Piece, 10, MeasureUnit.Package, 1)]);
 
         // Act
-        var lines = Lines(rules, TestPlannedItems.Item("Eggs", MeasureUnit.Piece, 12));
+        var lines = Lines(rules, TestPlannedItems.Item("Eggs", MeasureUnit.Piece, 16));
 
         // Assert
-        lines.Should().Equal("Eggs=2 Package(12 Piece)");
+        lines.Should().Equal("Eggs=2 Package(16 Piece)");
     }
 
     [Fact]
@@ -136,26 +150,26 @@ public class PurchaseUnitConverterTests
         // Arrange
         var rules = TestPurchaseRules.Rules([
             TestPurchaseRules.Ratio("Butter", MeasureUnit.Gram, 200, MeasureUnit.Piece, 1),
-            TestPurchaseRules.Ratio("Butter", MeasureUnit.Tablespoon, 40, MeasureUnit.Piece, 3)
+            TestPurchaseRules.Ratio("Butter", MeasureUnit.Tablespoon, 10, MeasureUnit.Piece, 1)
         ]);
 
         // Act
         var lines = Lines(rules,
-            TestPlannedItems.Item("Butter", MeasureUnit.Tablespoon, 3),
-            TestPlannedItems.Item("Butter", MeasureUnit.Gram, 100));
+            TestPlannedItems.Item("Butter", MeasureUnit.Tablespoon, 7),
+            TestPlannedItems.Item("Butter", MeasureUnit.Gram, 140));
 
         // Assert
-        lines.Should().Equal("Butter=1 Piece(3 Tablespoon, 100 Gram)");
+        lines.Should().Equal("Butter=1 Piece(7 Tablespoon, 140 Gram)");
     }
 
     [Fact]
-    public void Ratio_ThreePartsOfTwoThirds_GiveTwo()
+    public void Ratio_ThreePartsOfFiveSixths_GiveThree()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules([
-            TestPurchaseRules.Ratio("Mix", MeasureUnit.Pinch, 3, MeasureUnit.Package, 2),
-            TestPurchaseRules.Ratio("Mix", MeasureUnit.Slice1, 3, MeasureUnit.Package, 2),
-            TestPurchaseRules.Ratio("Mix", MeasureUnit.Slice2, 3, MeasureUnit.Package, 2)
+            TestPurchaseRules.Ratio("Mix", MeasureUnit.Pinch, 6, MeasureUnit.Package, 5),
+            TestPurchaseRules.Ratio("Mix", MeasureUnit.Slice1, 6, MeasureUnit.Package, 5),
+            TestPurchaseRules.Ratio("Mix", MeasureUnit.Slice2, 6, MeasureUnit.Package, 5)
         ]);
 
         // Act
@@ -165,7 +179,7 @@ public class PurchaseUnitConverterTests
             TestPlannedItems.Item("Mix", MeasureUnit.Slice2, 1));
 
         // Assert
-        lines.Should().Equal("Mix=2 Package(1 Pinch, 1 Slice1, 1 Slice2)");
+        lines.Should().Equal("Mix=3 Package(1 Pinch, 1 Slice1, 1 Slice2)");
     }
 
     [Fact]
@@ -227,8 +241,8 @@ public class PurchaseUnitConverterTests
     }
 
     [Theory]
-    [MemberData(nameof(RoundingBeforeTheCeilingTestData))]
-    public void Rounding_BeforeTheCeiling_IsToSixDecimalsAwayFromZero(decimal quantity, decimal expected)
+    [MemberData(nameof(RoundingBeforeTheWholeUnitsTestData))]
+    public void Rounding_BeforeTheWholeUnits_IsToSixDecimals(decimal quantity, decimal expected)
     {
         // Arrange
         var rules = TestPurchaseRules.Rules([TestPurchaseRules.Ratio("Bread", MeasureUnit.Slice1, 1, MeasureUnit.Piece, 1)]);
@@ -472,6 +486,20 @@ public class PurchaseUnitConverterTests
         lines.Should().Equal("Avocado=0.5 Piece", "Rice=2 Piece");
     }
 
+    [Theory]
+    [MemberData(nameof(UnroundedQuantityTestData))]
+    public void ItemsWithoutRules_KeepTheirExactQuantity(MeasureUnit unit, decimal quantity)
+    {
+        // Arrange
+        // Act
+        var items = ConvertedItems(PurchaseRules.Empty, TestPlannedItems.Item("Avocado", unit, quantity));
+
+        // Assert
+        var line = items.Should().ContainSingle().Subject;
+        line.Quantity.Should().Be(quantity);
+        line.ConvertedFrom.Should().BeEmpty();
+    }
+
     [Fact]
     public void Rules_OfAnotherIngredient_DoNotApply()
     {
@@ -517,7 +545,7 @@ public class PurchaseUnitConverterTests
     }
 
     [Fact]
-    public void ToStep_RoundsUpInThePolicyUnit()
+    public void ToStep_RoundsToTheNearestStepInThePolicyUnit()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules(
@@ -530,7 +558,7 @@ public class PurchaseUnitConverterTests
             TestPlannedItems.Item("Ham", MeasureUnit.Gram, 100));
 
         // Assert
-        lines.Should().Equal("Ham=300 Gram(100 Gram, 7 Slice2)");
+        lines.Should().Equal("Ham=200 Gram(100 Gram, 7 Slice2)");
     }
 
     [Fact]
@@ -543,7 +571,7 @@ public class PurchaseUnitConverterTests
         var lines = Lines(rules, TestPlannedItems.Item("Ham", MeasureUnit.Gram, 105));
 
         // Assert
-        lines.Should().Equal("Ham=200 Gram(105 Gram)");
+        lines.Should().Equal("Ham=100 Gram(105 Gram)");
     }
 
     [Fact]
@@ -586,7 +614,7 @@ public class PurchaseUnitConverterTests
     }
 
     [Fact]
-    public void ToStep_OnAUnitWithoutAFamily_RoundsUpToTheStep()
+    public void ToStep_OnAUnitWithoutAFamily_RoundsToTheNearestStep()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules(policies: [TestPurchaseRules.Policy("Eggs", MeasureUnit.Piece, PurchaseKinds.ToStep, 6)]);
@@ -595,7 +623,7 @@ public class PurchaseUnitConverterTests
         var lines = Lines(rules, TestPlannedItems.Item("Eggs", MeasureUnit.Piece, 7));
 
         // Assert
-        lines.Should().Equal("Eggs=12 Piece(7 Piece)");
+        lines.Should().Equal("Eggs=6 Piece(7 Piece)");
     }
 
     [Theory]
@@ -626,16 +654,16 @@ public class PurchaseUnitConverterTests
     }
 
     [Fact]
-    public void WholeUnitsRow_OnAMassLine_RoundsUp()
+    public void WholeUnitsRow_OnAMassLine_RoundsToTheNearestWholeUnit()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules(policies: [TestPurchaseRules.Policy("Chicken", MeasureUnit.Kilogram, PurchaseKinds.WholeUnits)]);
 
         // Act
-        var lines = Lines(rules, TestPlannedItems.Item("Chicken", MeasureUnit.Kilogram, 1.2m));
+        var lines = Lines(rules, TestPlannedItems.Item("Chicken", MeasureUnit.Kilogram, 1.6m));
 
         // Assert
-        lines.Should().Equal("Chicken=2 Kilogram(1.2 Kilogram)");
+        lines.Should().Equal("Chicken=2 Kilogram(1.6 Kilogram)");
     }
 
     [Fact]
@@ -645,14 +673,14 @@ public class PurchaseUnitConverterTests
         var rules = TestPurchaseRules.Rules(policies: [TestPurchaseRules.Policy("Chicken", MeasureUnit.Kilogram, PurchaseKinds.WholeUnits)]);
 
         // Act
-        var lines = Lines(rules, TestPlannedItems.Item("Chicken", MeasureUnit.Gram, 1200));
+        var lines = Lines(rules, TestPlannedItems.Item("Chicken", MeasureUnit.Gram, 1600));
 
         // Assert
-        lines.Should().Equal("Chicken=2 Kilogram(1200 Gram)");
+        lines.Should().Equal("Chicken=2 Kilogram(1600 Gram)");
     }
 
     [Fact]
-    public void WholeUnitsRow_OnAConvertedMassLine_RoundsUpInThePolicyUnit()
+    public void WholeUnitsRow_OnAConvertedMassLine_RoundsInThePolicyUnit()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules(
@@ -660,23 +688,23 @@ public class PurchaseUnitConverterTests
             [TestPurchaseRules.Policy("Tomato", MeasureUnit.Kilogram, PurchaseKinds.WholeUnits)]);
 
         // Act
-        var lines = Lines(rules, TestPlannedItems.Item("Tomato", MeasureUnit.Piece, 3));
+        var lines = Lines(rules, TestPlannedItems.Item("Tomato", MeasureUnit.Piece, 11));
 
         // Assert
-        lines.Should().Equal("Tomato=1 Kilogram(3 Piece)");
+        lines.Should().Equal("Tomato=2 Kilogram(11 Piece)");
     }
 
     [Fact]
-    public void WholeUnitsRow_OnADirectLine_RoundsUp()
+    public void WholeUnitsRow_OnADirectLine_RoundsToAWholeUnit()
     {
         // Arrange
         var rules = TestPurchaseRules.Rules(policies: [TestPurchaseRules.Policy("Avocado", MeasureUnit.Piece, PurchaseKinds.WholeUnits)]);
 
         // Act
-        var lines = Lines(rules, TestPlannedItems.Item("Avocado", MeasureUnit.Piece, 0.5m));
+        var lines = Lines(rules, TestPlannedItems.Item("Avocado", MeasureUnit.Piece, 2.5m));
 
         // Assert
-        lines.Should().Equal("Avocado=1 Piece(0.5 Piece)");
+        lines.Should().Equal("Avocado=3 Piece(2.5 Piece)");
     }
 
     [Fact]
@@ -804,7 +832,7 @@ public class PurchaseUnitConverterTests
         var lines = Lines(rules, TestPlannedItems.Item("Bread", MeasureUnit.Slice1, 13));
 
         // Assert
-        lines.Should().Equal("Bread=2 Piece(13 Slice1)");
+        lines.Should().Equal("Bread=1 Piece(13 Slice1)");
     }
 
     [Fact]
@@ -834,7 +862,7 @@ public class PurchaseUnitConverterTests
         var lines = Lines(sut, rules, TestPlannedItems.Item("Bread", MeasureUnit.Slice1, 13));
 
         // Assert
-        lines.Should().Equal("Bread=2 Piece(13 Slice1)");
+        lines.Should().Equal("Bread=1 Piece(13 Slice1)");
     }
 
     [Fact]
@@ -928,7 +956,7 @@ public class PurchaseUnitConverterTests
             TestPlannedItems.Item("Bread", MeasureUnit.Slice1, 13));
 
         // Assert
-        lines.Should().Equal("Apple=1 Piece", "Bread=2 Piece(13 Slice1)", "Rice=2 Piece");
+        lines.Should().Equal("Apple=1 Piece", "Bread=1 Piece(13 Slice1)", "Rice=2 Piece");
     }
 
     [Fact]
@@ -945,23 +973,45 @@ public class PurchaseUnitConverterTests
         lines.Should().Equal("apple=1 Piece", "Banana=1 Piece", "cherry=1 Piece");
     }
 
-    public static IEnumerable<object[]> RoundingBeforeTheCeilingTestData()
+    public static IEnumerable<object[]> RoundingToWholeUnitsTestData()
     {
-        yield return [1.0000004m, 1m];
-        yield return [1.0000005m, 2m];
-        yield return [1.0000006m, 2m];
-        yield return [1.000001m, 2m];
-        yield return [2m, 2m];
-        yield return [2.0000004m, 2m];
+        yield return [1m, 1m];
+        yield return [4m, 1m];
+        yield return [5m, 1m];
+        yield return [6m, 1m];
+        yield return [14m, 1m];
+        yield return [15m, 2m];
+        yield return [16m, 2m];
+        yield return [24m, 2m];
+        yield return [25m, 3m];
+        yield return [26m, 3m];
+        yield return [34m, 3m];
+        yield return [35m, 4m];
+    }
+
+    public static IEnumerable<object[]> RoundingBeforeTheWholeUnitsTestData()
+    {
+        yield return [1.4999994m, 1m];
+        yield return [1.4999995m, 2m];
+        yield return [1.4999996m, 2m];
+        yield return [1.499999m, 1m];
+        yield return [2.4999994m, 2m];
+        yield return [2.4999995m, 3m];
     }
 
     public static IEnumerable<object[]> RoundingBeforeTheStepTestData()
     {
-        yield return [100.0000004m, 100m];
-        yield return [100.0000005m, 200m];
-        yield return [100.000001m, 200m];
-        yield return [100m, 100m];
-        yield return [200.0000004m, 200m];
+        yield return [149.9999994m, 100m];
+        yield return [149.9999995m, 200m];
+        yield return [149.9999996m, 200m];
+        yield return [149.999999m, 100m];
+        yield return [249.9999995m, 300m];
+    }
+
+    public static IEnumerable<object[]> UnroundedQuantityTestData()
+    {
+        yield return [MeasureUnit.Piece, 0.1234567m];
+        yield return [MeasureUnit.Gram, 0.1234567m];
     }
 
     private static IConvertToPurchaseUnits CreateSut() =>
