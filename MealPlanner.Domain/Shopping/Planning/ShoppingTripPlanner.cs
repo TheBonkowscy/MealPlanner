@@ -138,7 +138,8 @@ public class ShoppingTripPlanner : IPlanShoppingTrips
                     x.First().Need.IngredientName,
                     x.Key.Unit,
                     x.Sum(z => z.Need.Quantity),
-                    x.Any(f => f.Warning)))
+                    x.Any(f => f.Warning),
+                    []))
                 .OrderBy(x => x.IngredientName, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(x => x.Unit)
                 .ToList();
